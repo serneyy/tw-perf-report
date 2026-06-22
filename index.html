@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teenwear Performance Dashboard | White Mode</title>
+<style>
+:root{
+  --bg:#f3f4f6;--card:#ffffff;--panel:#fafbfc;
+  --ink:#0f1115;--ink2:#262b35;--muted:#6b7280;--axis:#8b9099;--faint:#9aa1ab;
+  --line:#e7e9ee;--line2:#d8dbe2;--hover:#f6f7f9;--headbg:#f1f2f4;
+  --accent:#1d4ed8;--accent-soft:#eef2ff;
+  --good:#15803d;--good-bg:#f0faf3;--good-ln:#cfe9d6;
+  --warn:#b45309;--warn-bg:#fbf6ec;--warn-ln:#eddfc4;
+  --bad:#b91c1c;--bad-bg:#fbf2f2;--bad-ln:#eed3d3;
+  --blue:#2563eb;--blue-bg:#eef3fd;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,"JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --r:14px;--r2:11px;--r3:8px;
+  --shadow:0 1px 2px rgba(15,17,21,.05);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.5}
+::selection{background:#dbe4fb}
+
+/* Header */
+.header{background:var(--card);border-bottom:1px solid var(--line);padding:40px 32px 24px}
+.inner{max-width:1320px;margin:0 auto;position:relative}
+.badge{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line2);background:var(--card);color:var(--muted);padding:6px 11px;border-radius:var(--r3);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-family:var(--mono)}
+h1{font-size:clamp(34px,5.4vw,68px);line-height:1.0;letter-spacing:-.045em;margin:16px 0 12px;max-width:18ch;font-weight:800;color:var(--ink)}
+.subtitle{max-width:880px;color:var(--muted);font-size:15px;line-height:1.6}
+
+/* Nav */
+.nav{position:sticky;top:0;z-index:60;display:flex;gap:6px;flex-wrap:wrap;margin-top:22px;padding:10px 0;background:var(--card)}
+.nav a{text-decoration:none;color:var(--ink2);background:var(--card);border:1px solid var(--line);padding:7px 11px;border-radius:var(--r3);font-size:12.5px;font-weight:600;white-space:nowrap;transition:.14s ease}
+.nav a:hover{border-color:var(--line2);background:var(--hover);color:var(--ink)}
+
+/* Layout */
+.main{max-width:1320px;margin:0 auto;padding:26px 32px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:24px 26px;margin:20px 0}
+h2{font-size:25px;letter-spacing:-.03em;margin:0 0 14px;font-weight:750;color:var(--ink)}
+h3{font-size:16px;letter-spacing:-.01em;margin:0 0 10px;font-weight:700;color:var(--ink)}
+p,li{color:var(--ink2);line-height:1.62;font-size:14.5px}
+.small{font-size:12px;color:var(--muted);line-height:1.55}
+
+/* KPI tiles (legacy hidden deps still styled) */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--faint);font-family:var(--mono)}
+.value{font-size:30px;font-weight:750;letter-spacing:-.03em;margin-top:6px;font-family:var(--mono);color:var(--ink)}
+.meta{font-size:12.5px;color:var(--muted);margin-top:6px}
+
+/* Grids */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+/* Panels & insights */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:18px}
+.insight{border:1px solid var(--line);background:var(--card);border-radius:var(--r2);padding:16px;border-left-width:3px}
+.insight h3{margin-bottom:6px}
+.insight.good{border-left-color:var(--good);background:var(--good-bg)}
+.insight.bad{border-left-color:var(--bad);background:var(--bad-bg)}
+.insight.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.insight.blue{border-left-color:var(--blue);background:var(--blue-bg)}
+
+/* Buttons / toolbar */
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 16px}
+button{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:var(--r3);padding:8px 12px;font-weight:600;font-size:12.5px;cursor:pointer;transition:.14s ease;font-family:var(--sans)}
+button:hover{border-color:var(--line2);background:var(--hover);color:var(--ink)}
+button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Chart */
+.chartbox{height:400px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);padding:14px;position:relative}
+svg{width:100%;height:100%;display:block}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:12px}
+.legend .y25,.legend .y26{display:inline-flex;align-items:center}
+.legend .y25:before,.legend .y26:before{content:"";display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:7px}
+.legend .y25:before{background:var(--blue)}
+.legend .y26:before{background:var(--ink)}
+.legend .dot{display:inline-flex;align-items:center;gap:7px}
+.legend .dot i{width:9px;height:9px;border-radius:999px;display:inline-block}
+
+/* Tables */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r2)}
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--card)}
+th,td{padding:11px 13px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{font-family:var(--mono);font-size:12.5px;color:var(--ink2)}
+td:first-child{font-family:var(--sans);color:var(--ink);font-weight:550}
+th{background:var(--headbg);color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;position:sticky;top:0;z-index:2;font-family:var(--sans)}
+tbody tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--hover)}
+
+/* Tags & deltas */
+.tag{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;font-family:var(--mono);border:1px solid transparent}
+.tag.good{background:var(--good-bg);color:var(--good);border-color:var(--good-ln)}
+.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-ln)}
+.tag.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-ln)}
+.positive{color:var(--good);font-weight:700;font-family:var(--mono)}
+.negative{color:var(--bad);font-weight:700;font-family:var(--mono)}
+.neutral{color:var(--warn);font-weight:700;font-family:var(--mono)}
+
+/* Bar list */
+.barlist{display:flex;flex-direction:column;gap:9px}
+.baritem{display:grid;grid-template-columns:120px 1fr 78px;gap:12px;align-items:center;font-size:13px;color:var(--ink2)}
+.baritem>div:last-child{font-family:var(--mono);text-align:right;color:var(--ink)}
+.track{height:8px;background:#edeff2;border-radius:999px;overflow:hidden}
+.fill{height:100%;background:var(--blue);border-radius:999px}
+.fill2{height:100%;background:#9aa1ab;border-radius:999px}
+
+/* Tooltip */
+.tooltip{position:fixed;z-index:100;pointer-events:none;opacity:0;background:var(--card);color:var(--ink);border:1px solid var(--line2);padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.5;box-shadow:0 8px 28px rgba(15,17,21,.14);transform:translate(-50%,-118%);transition:opacity .1s}
+.tooltip b{color:var(--ink)}
+.footer{color:var(--faint);font-size:12px;margin-top:24px;font-family:var(--mono)}
+
+/* Combined metric picker */
+.metric-picker{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 16px}
+.metric-chip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:var(--r3);padding:8px 11px;font-weight:600;cursor:pointer;font-size:12px;transition:.14s ease;user-select:none}
+.metric-chip:hover{border-color:var(--line2);color:var(--ink)}
+.metric-chip.active{background:var(--accent-soft);color:var(--accent);border-color:#c7d4f7}
+.metric-chip.control{background:var(--ink);color:#fff;border-color:var(--ink)}
+.metric-chip.control:hover{background:#000;color:#fff}
+.combo-legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:12px;color:var(--muted);font-size:12px}
+.combo-legend span{display:inline-flex;align-items:center;gap:6px}
+.combo-legend i{width:10px;height:10px;border-radius:999px;display:inline-block}
+.combo-note{margin-top:10px;color:var(--muted);font-size:12px;line-height:1.5}
+
+/* CPA/AOV + funnel */
+.funnel-wrap{display:grid;gap:10px;margin-top:14px}
+.funnel-row{display:grid;grid-template-columns:150px 1fr 96px;gap:12px;align-items:center}
+.funnel-name{color:var(--ink2);font-size:13px;font-weight:650}
+.funnel-track{height:18px;background:#edeff2;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.funnel-fill{height:100%;border-radius:999px;background:var(--blue)}
+.funnel-fill.warn{background:#d97706}
+.funnel-value{color:var(--ink);font-size:12.5px;text-align:right;font-weight:650;font-family:var(--mono)}
+.compare-mini{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.mini-metric{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:15px}
+.mini-metric .top{color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;font-family:var(--mono)}
+.mini-metric .num{margin-top:6px;font-size:22px;font-weight:750;letter-spacing:-.02em;font-family:var(--mono)}
+
+/* Business efficiency */
+.business-score-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px}
+.score-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.score-card .score-title{color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;font-family:var(--mono)}
+.score-card .score-value{margin-top:7px;font-size:24px;font-weight:750;letter-spacing:-.02em;font-family:var(--mono);color:var(--ink)}
+.score-card.good .score-value{color:var(--good)}
+.score-card.warn .score-value{color:var(--warn)}
+.score-card.bad .score-value{color:var(--bad)}
+
+/* Guardrails */
+.guardrails{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.guardrail-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.guardrail-card .kpi-name{color:var(--faint);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;font-family:var(--mono)}
+.guardrail-card .kpi-target{margin-top:8px;font-size:24px;line-height:1.05;font-weight:750;letter-spacing:-.02em;color:var(--ink);font-family:var(--mono)}
+.guardrail-card .kpi-note{margin-top:8px;color:var(--ink2);font-size:12.5px;line-height:1.45}
+.guardrail-card .kpi-danger{margin-top:8px;color:var(--bad);font-size:11.5px;font-weight:650;line-height:1.35}
+.scale-rule{margin-top:16px;padding:14px 16px;border-radius:var(--r2);border:1px solid var(--warn-ln);background:var(--warn-bg);color:var(--warn);font-size:13px;line-height:1.5;font-weight:600}
+
+.mobile-scroll-hint{display:none;color:var(--faint);font-size:11px;margin:6px 0 8px}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1100px){
+  .kpis,.grid3{grid-template-columns:1fr 1fr}
+  .guardrails{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:820px){
+  html,body{max-width:100%;overflow-x:hidden}
+  .header{padding:24px 14px 16px}
+  .main{padding:14px 12px 48px}
+  .badge{font-size:10px}
+  h1{font-size:clamp(30px,11vw,46px);letter-spacing:-.04em;margin:14px 0 10px}
+  h2{font-size:20px}
+  h3{font-size:15px}
+  .subtitle{font-size:13.5px}
+  p,li{font-size:13.5px}
+  .card{padding:15px;border-radius:12px;margin:12px 0}
+  .panel,.insight,.kpi,.score-card,.mini-metric,.guardrail-card{border-radius:11px;padding:13px}
+  .nav,.toolbar,.metric-picker{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:-2px;margin-right:-2px;padding-bottom:5px}
+  .nav::-webkit-scrollbar,.toolbar::-webkit-scrollbar,.metric-picker::-webkit-scrollbar{display:none}
+  .nav a,button,.metric-chip{flex:0 0 auto;white-space:nowrap;font-size:11.5px;padding:7px 10px}
+  .kpis,.grid2,.grid3,.business-score-grid,.compare-mini,.guardrails{grid-template-columns:1fr!important;gap:10px}
+  .value,.score-value,.mini-metric .num,.kpi-target{font-size:23px}
+  .chartbox{height:300px;border-radius:11px;padding:8px}
+  .legend,.combo-legend{gap:10px 14px;font-size:11px}
+  .tablewrap{border-radius:11px;-webkit-overflow-scrolling:touch}
+  table{min-width:760px;font-size:11.5px}
+  th,td{padding:8px 9px}
+  th:first-child,td:first-child{position:sticky;left:0;z-index:4;background:var(--card);max-width:160px;white-space:normal;box-shadow:1px 0 0 var(--line)}
+  th:first-child{background:var(--headbg);z-index:6}
+  #compareTable{min-width:720px}
+  #compareTable td:last-child{min-width:220px;white-space:normal}
+  #monthlyTable{min-width:1080px}
+  #campaigns2025,#campaigns2026{min-width:870px}
+  #metaCountryTable{min-width:710px}
+  .baritem{grid-template-columns:84px 1fr 60px;gap:9px;font-size:12px}
+  .funnel-row{grid-template-columns:96px 1fr 62px;gap:8px}
+  .funnel-name,.funnel-value{font-size:11px}
+  .funnel-track{height:15px}
+  .mobile-scroll-hint{display:block}
+  .footer,.small{font-size:11px}
+}
+@media (max-width:430px){
+  .header{padding-left:12px;padding-right:12px}
+  .main{padding-left:10px;padding-right:10px}
+  h1{font-size:clamp(28px,12vw,40px)}
+  .card{padding:13px}
+  .chartbox{height:270px}
+  .baritem{grid-template-columns:74px 1fr 54px;font-size:11px}
+}
+@media print{
+  body{background:#fff}
+  .nav,.toolbar,.metric-picker{display:none}
+  .card,.panel,.insight,.kpi{box-shadow:none}
+  section{page-break-inside:avoid}
+}
+
+</style>
+</head>
+<body>
+
+<header class="header"><div class="inner">
+  <div class="badge">Teenwear.eu • Shopify + Meta Ads Audit</div>
+  <h1>Performance dashboard 2025 vs 2026</h1>
+  <div class="subtitle">Clean light-mode report. The main year-over-year comparison uses the same full period, Jan–May 2025 vs Jan–May 2026. June 2026 is included only as a partial current-period signal.</div>
+  <nav class="nav"><a href="#business-efficiency">Business efficiency</a><a href="#combined">Combined chart</a><a href="#comparison">Comparison</a><a href="#charts">Charts</a><a href="#countries">Countries</a><a href="#strategy">Strategy</a><a href="#campaigns">Campaigns</a><a href="#diagnosis">Diagnosis</a><a href="#plan">Recommendations</a><a href="#tables">All months</a><a href="#cpa-aov">CPA vs AOV</a><a href="#traffic-funnel">Funnel</a></nav>
+
+<div id="hidden-kpi-deps" aria-hidden="true" style="display:none">
+  <span data-kpi="sales"></span>
+  <span data-kpi="salesDelta"></span>
+  <span data-kpi="roas"></span>
+  <span data-kpi="roasDelta"></span>
+  <span data-kpi="cpa"></span>
+  <span data-kpi="cpaDelta"></span>
+  <span data-kpi="cr"></span>
+  <span data-kpi="crDelta"></span>
+</div>
+
+</div></header>
+
+<main class="main">
+
+<section id="business-efficiency" class="card">
+  <h2>1. Overall business efficiency</h2>
+  <p>This is a simplified index of overall business health. The base of 100 is the Jan–May 2025 average. It combines Blended ROAS, PNO, cost per purchase vs gross profit, ad efficiency and site efficiency.</p>
+  <div class="chartbox"><svg id="businessEfficiencyChart"></svg></div>
+  <div class="legend"><span class="dot"><i style="background:#ea580c"></i>Business Efficiency Index</span></div>
+  <div class="business-score-grid" id="businessScoreCards"></div>
+  <div class="grid3" style="margin-top:18px">
+    <div class="insight good">
+      <h3>Above 100</h3>
+      <p>The business is more efficient than the Jan–May 2025 baseline. Ads, site and order economics together produce a better ratio.</p>
+    </div>
+    <div class="insight warn">
+      <h3>80 to 100</h3>
+      <p>The business still works, but efficiency is weaker. Watch PNO, CPA and the country mix.</p>
+    </div>
+    <div class="insight bad">
+      <h3>Below 80</h3>
+      <p>Growth is risky. Orders may still come, but the economics may be too weak for profit.</p>
+    </div>
+  </div>
+</section>
+
+<section id="combined" class="card">
+  <h2>2. Combined metric chart</h2>
+  <p>Turn on several metrics at once and see how they move together. Values are normalized to an index of 100 so metrics with completely different units can be compared.</p>
+  <div class="grid2" style="margin-top:14px">
+    <div class="insight bad">
+      <h3>Overall ad efficiency</h3>
+      <p>The index combines Meta ROAS, cost per purchase, CTR and CPM. The base of 100 is the Jan–May 2025 average. When the index drops below 100, ads buy worse than in the base period.</p>
+    </div>
+    <div class="insight good">
+      <h3>Overall site efficiency</h3>
+      <p>The index combines Shopify CR, checkout reach, add-to-cart rate and AOV. The base of 100 is the Jan–May 2025 average. If the site holds around or above 100, the website is not the main problem.</p>
+    </div>
+  </div>
+
+  <div class="metric-picker" id="metricPicker">
+    <button class="metric-chip control" id="selectAllMetrics" type="button">Select all</button>
+    <button class="metric-chip control" id="clearMetrics" type="button">Clear all</button>
+    <button class="metric-chip active" data-combo-metric="totalSales" type="button">Shopify sales</button>
+    <button class="metric-chip active" data-combo-metric="sessions" type="button">Sessions</button>
+    <button class="metric-chip active" data-combo-metric="metaSpend" type="button">Ad budget / Spend</button><button class="metric-chip active" data-combo-metric="adEfficiency" type="button">Ad efficiency</button><button class="metric-chip active" data-combo-metric="siteEfficiency" type="button">Site efficiency</button><button class="metric-chip active" data-combo-metric="businessEfficiency" type="button">Overall business efficiency</button>
+    <button class="metric-chip active" data-combo-metric="metaRoas" type="button">Meta ROAS</button>
+    <button class="metric-chip" data-combo-metric="blendedRoas" type="button">Blended ROAS</button>
+    <button class="metric-chip" data-combo-metric="marketingShare" type="button">Marketing % / PNO</button>
+    <button class="metric-chip" data-combo-metric="metaCpa" type="button">Cost per purchase / CPA</button>
+    <button class="metric-chip" data-combo-metric="conversionRate" type="button">Shopify CR</button>
+    <button class="metric-chip" data-combo-metric="orders" type="button">Orders</button>
+  </div>
+  <div class="chartbox"><svg id="comboChart"></svg></div>
+  <div class="combo-legend" id="comboLegend"></div>
+  <div class="combo-note">
+    Index 100 represents the first available month of each metric in 2025. If the line rises above 100, the metric is growing relative to the start of the period. For PNO and cost per purchase, a higher number is not automatically better.
+  </div>
+</section>
+
+
+
+<section id="comparison" class="card">
+<h2>3. Like-for-like comparison: Jan–May 2025 vs Jan–May 2026</h2>
+<p class="small">The same full months are used. This is the main table for assessing the change in performance.</p>
+<div class="mobile-scroll-hint">Swipe the table sideways.</div><div class="tablewrap"><table id="compareTable"><thead><tr><th>Metric</th><th>Jan-May 2025</th><th>Jan-May 2026</th><th>Change</th><th>Interpretation</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="charts" class="card">
+<h2>4. Interactive charts</h2>
+<div class="toolbar"><button class="active" data-chart="totalSales">Shopify sales</button><button data-chart="sessions">Sessions</button><button data-chart="adEfficiency">Ad efficiency</button><button data-chart="siteEfficiency">Site efficiency</button><button data-chart="businessEfficiency">Overall business efficiency</button><button data-chart="metaRoas">Meta ROAS</button><button data-chart="metaSpend">Ad budget / Spend</button><button data-chart="metaCpa">Cost per purchase / CPA</button><button data-chart="blendedRoas">Blended ROAS</button><button data-chart="marketingShare">Marketing % / PNO</button><button data-chart="conversionRate">Shopify CR</button><button data-chart="ctr">Meta CTR</button><button data-chart="cpm">Meta CPM</button></div>
+<div class="chartbox"><svg id="mainChart"></svg></div>
+<div class="legend"><span class="y25">2025</span><span class="y26">2026</span></div>
+<div class="small" style="margin-top:10px">
+  <b>Cost per purchase / CPA</b> = Meta spend divided by the number of purchases attributed to Meta Ads. The lower the number, the cheaper ads buy an order.
+</div>
+
+</section>
+
+<div class="small" style="margin-top:6px"><b>Ad budget / Spend</b> = budget actually spent in Meta Ads for the given month.</div>
+<section id="countries" class="card">
+<h2>5. Countries: traffic vs ad efficiency</h2>
+<p>This section separates two things: Shopify sessions show where traffic comes from. Meta ROAS/CPA shows where ads actually buy efficiently. High traffic does not automatically mean a good market.</p>
+<div class="grid2">
+  <div class="panel">
+    <h3>Top countries by Shopify sessions</h3>
+    <div class="toolbar" style="margin-top:0"><button class="active" data-shop-tab="2025">2025 Jan-May</button><button data-shop-tab="2026">2026 Jan-May</button></div>
+    <div class="barlist" id="shopCountryBars"></div>
+  </div>
+  <div class="panel">
+    <h3>Meta countries by spend and efficiency</h3>
+    <div class="toolbar" style="margin-top:0"><button class="active" data-meta-tab="2025">2025 Jan-May</button><button data-meta-tab="2026">2026 Jan-May</button></div>
+    <div class="mobile-scroll-hint">Swipe the table sideways.</div><div class="tablewrap"><table id="metaCountryTable"><thead><tr><th>Country</th><th>Spend</th><th>ROAS</th><th>Purch.</th><th>Cost per purchase</th><th>CTR</th><th>CPM</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+<div class="grid3" style="margin-top:18px">
+  <div class="insight good"><h3>Most efficient countries 2026</h3><p><b>Czechia</b> ROAS 5.56, <b>Romania</b> ROAS 5.11, <b>Slovakia</b> ROAS 4.45. These markets have a better performance-to-cost ratio than the large Western markets.</p></div>
+  <div class="insight bad"><h3>Weakest countries 2026</h3><p><b>USA</b> ROAS 1.88 at CPM €16.66, <b>Belgium</b> ROAS 1.67, <b>Netherlands</b> ROAS 2.15, <b>UK</b> ROAS 2.45. These markets must be justified or limited.</p></div>
+  <div class="insight warn"><h3>Key shift</h3><p>USA has many Shopify sessions but looks weak in Meta data. CZ/SK/RO may not have the biggest traffic, but from a Meta-efficiency standpoint they look noticeably healthier.</p></div>
+</div>
+</section>
+
+<section id="strategy" class="card">
+<h2>6. Strategy shift: what worked before vs what runs now</h2>
+<div class="grid2">
+<div class="panel"><h3>2025: winning pattern</h3><ul><li>More emphasis on broad/ASC+ EU and multi-market structures.</li><li>Strong catalogue and bestseller campaigns.</li><li>Seasonal campaigns with a clear reason to buy: Back To School, Black Friday, Halloween.</li><li>The best campaigns held ROAS of 5 to 7+ steadily, and even more during seasonal peaks.</li><li>Countries like CZ, SK, RO, DE and IT had usable efficiency, each at a different scale.</li></ul></div>
+<div class="panel"><h3>2026: current pattern</h3><ul><li>Core ASC+ | EU still works, but weaker than in 2025.</li><li>More spend goes into MIX, DABA, country/static and collection campaigns.</li><li>More campaigns have ROAS below 3, some below 2.</li><li>Expensive markets like USA/UK/DE have higher CPM and must be judged more strictly by margin.</li><li>The account feels more fragmented and less protected by hard kill rules.</li></ul></div>
+</div>
+</section>
+
+<section id="campaigns" class="card">
+<h2>7. Campaigns: 2025 vs 2026</h2>
+<div class="grid2">
+<div class="panel"><h3>Top campaigns 2025 by spend</h3><div class="mobile-scroll-hint">Swipe the table sideways.</div><div class="tablewrap"><table id="campaigns2025"><thead><tr><th>Campaign</th><th>Spend</th><th>ROAS</th><th>Purch.</th><th>Cost per purchase</th><th>CTR</th><th>CPM</th></tr></thead><tbody></tbody></table></div></div>
+<div class="panel"><h3>Top campaigns 2026 YTD by spend</h3><div class="mobile-scroll-hint">Swipe the table sideways.</div><div class="tablewrap"><table id="campaigns2026"><thead><tr><th>Campaign</th><th>Spend</th><th>ROAS</th><th>Purch.</th><th>Cost per purchase</th><th>CTR</th><th>CPM</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+</section>
+
+<section id="diagnosis" class="card">
+<h2>8. Diagnosis</h2>
+<div class="grid3">
+<div class="panel"><h3>1. The problem is in ads more than the site</h3><p>Shopify conversion rate did not drop in the comparable period. Site conversion is not the first suspect.</p></div>
+<div class="panel"><h3>2. Meta efficiency declined</h3><p>ROAS is lower and CPA higher. Orders are bought more expensively, and at lower margin that destroys profit fast.</p></div>
+<div class="panel"><h3>3. Country mix needs an audit</h3><p>USA has many sessions but weak ROAS. CZ/SK/RO have better efficiency and deserve more attention in scaling.</p></div>
+</div>
+
+<div class="insight blue" style="margin-top:18px">
+  <h3>How to read the indexes</h3>
+  <p>If ad efficiency falls while site efficiency holds, the problem is primarily in ads, creatives, country mix or budget allocation. If both indexes fell at once, the website, product, pricing or offer would also be suspect.</p>
+</div>
+
+</section>
+
+<section id="plan" class="card">
+<h2>9. Recommended direction</h2>
+<div class="grid3">
+<div class="insight blue"><h3>Budget</h3><p>Move budget out of low-ROAS tests into proven structures. Every market must have a target CPA/ROAS based on real margin.</p></div>
+<div class="insight good"><h3>Countries</h3><p>Prioritize CZ, SK, RO and cautiously DE/IT depending on the campaign. Keep USA/UK only if there is a clear reason and the margin can carry it.</p></div>
+<div class="insight warn"><h3>Creatives</h3><p>Return to the 2025 principles: bestsellers, catalogue, seasonal reasons to buy, a clear outfit/product angle.</p></div>
+</div>
+<div class="panel" style="margin-top:18px"><h3>Rules for next month</h3><ul><li>Define break-even ROAS based on margin, VAT, shipping, returns and fixed costs.</li><li>Every test must have a predefined stop-loss: max spend without a purchase, max CPA, min ROAS.</li><li>Report countries separately: spend, ROAS, CPA, CPM, CTR, purchases.</li><li>Don't decide on Shopify sessions alone. Decide on a combination of traffic and purchase efficiency.</li></ul></div>
+</section>
+
+<section id="tables" class="card">
+<h2>10. All months</h2>
+<p class="small">Complete monthly table. June 2026 is a partial month.</p>
+<div class="mobile-scroll-hint">Swipe the table sideways.</div><div class="tablewrap"><table id="monthlyTable"><thead><tr><th>Month</th><th>Shopify sales</th><th>Orders</th><th>Sessions</th><th>CR</th><th>AOV</th><th>Meta spend</th><th>Meta ROAS</th><th>Purch.</th><th>Cost per purchase</th><th>CTR</th><th>CPM</th><th>Blended ROAS</th><th>Marketing %</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+
+
+
+<section id="cpa-aov" class="card">
+  <h2>11. CPA vs AOV: cost of a purchase vs order value</h2>
+  <p>This chart compares the average order value, the cost per purchase from Meta Ads, and the estimated gross profit at a 42.5% margin. It is a practical view of whether ads buy an order cheaper or more expensively than the order’s gross profit.</p>
+  <div class="chartbox"><svg id="cpaAovChart"></svg></div>
+  <div class="legend"><span class="dot"><i style="background:#2563eb"></i>AOV</span><span class="dot"><i style="background:#b91c1c"></i>Cost per purchase / CPA</span><span class="dot"><i style="background:#15803d"></i>Gross profit at 42.5% margin</span></div>
+  <div class="compare-mini">
+    <div class="mini-metric"><div class="top">What’s healthy</div><div class="num">CPA < profit</div><p class="small">If the cost per purchase is lower than the order’s gross profit, ads have a chance to be profitable before fixed costs.</p></div>
+    <div class="mini-metric"><div class="top">What’s risky</div><div class="num">CPA > profit</div><p class="small">If CPA is higher than gross profit, growth can mean a loss even when Shopify revenue looks good.</p></div>
+  </div>
+</section>
+
+<section id="traffic-funnel" class="card">
+  <h2>12. Traffic quality funnel</h2>
+  <p>A standalone funnel shows the quality of traffic and the site. It helps tell whether the problem starts in traffic, in product interest, or only at checkout.</p>
+  <div class="toolbar">
+    <button class="active" data-funnel-year="2025" type="button">2025 Jan-May</button>
+    <button data-funnel-year="2026" type="button">2026 Jan-May</button>
+  </div>
+  <div class="funnel-wrap" id="trafficFunnel"></div>
+  <div class="grid3" style="margin-top:18px">
+    <div class="insight blue"><h3>Sessions</h3><p>How many people reach the site. If sessions fall while CR holds, the problem is more in ads or traffic.</p></div>
+    <div class="insight warn"><h3>Add to cart and checkout</h3><p>Shows whether traffic actually shows interest in products. A problem with product, price or offer would show up here.</p></div>
+    <div class="insight good"><h3>Conversion rate</h3><p>If conversion rate holds, the site is probably not the main reason for the drop.</p></div>
+  </div>
+</section>
+
+<section class="card"><h2>13. Data notes</h2><ul class="small"><li>Source: Shopify connector and Meta Ads connector.</li><li>The main YoY comparison uses Jan–May 2025 vs Jan–May 2026 to avoid comparing incomplete months.</li><li>June 2026 is included only as a current-period signal.</li><li>Meta attribution and Shopify revenue do not have to match 1:1.</li><li>Shopify countries are by sessions, not by revenue. Meta countries are by ad performance.</li><li>The Business Efficiency Index is an internal synthetic index for decision-making. It is not accounting profit, but a practical signal of overall efficiency.</li></ul><div class="footer">Teenwear Performance Dashboard • light-mode version • in English</div></section>
+</main>
+<div class="tooltip" id="tooltip"></div>
+
+
+<script>
+const DATA = {"monthly":[{"month":"2025-01","year":"2025","monthNum":1,"orders":399,"grossSales":29566.65,"discounts":-2713.09,"returns":-3195.87,"netSales":23657.69,"shipping":1348.15,"taxes":3359.06,"totalSales":28364.9,"sessions":32120,"cart":1512,"checkout":876,"completedCheckout":213,"conversionRate":0.6631382299999999,"aov":67.06,"metaSpend":2788.45,"metaRoas":4.03,"metaPurchases":137,"cpm":2.97,"ctr":2.29,"clicks":21506,"impressions":937865,"metaCpa":20.353649635036493,"metaAttributedRevenue":11237.4535,"blendedRoas":10.172282092201762,"marketingShare":9.830635750522653,"discountRate":9.176183301117982,"returnRateValue":10.80903653271507,"checkoutReachRate":2.727272727272727,"cartRate":4.707347447073475,"adEfficiency":112.75681805468278,"siteEfficiency":105.3822758949578,"checkoutCompletionRate":24.315068493150687,"sessionToOrderRate":1.242216687422167,"aovGrossProfit35":28.5005,"cpaVsGrossProfitGap":8.146850364963505,"grossProfitCoverage":140.02648424752104,"businessEfficiency":119.96210372402788},{"month":"2025-02","year":"2025","monthNum":2,"orders":273,"grossSales":21634.57,"discounts":-1717.85,"returns":-2617.49,"netSales":17299.23,"shipping":817.94,"taxes":2451.93,"totalSales":20569.1,"sessions":26905,"cart":1288,"checkout":667,"completedCheckout":166,"conversionRate":0.61698569,"aov":72.562,"metaSpend":2676.28,"metaRoas":3.62,"metaPurchases":104,"cpm":5.08,"ctr":2.77,"clicks":14595,"impressions":527231,"metaCpa":25.73346153846154,"metaAttributedRevenue":9688.133600000001,"blendedRoas":7.68570553155873,"marketingShare":13.011167236291332,"discountRate":7.940301101431643,"returnRateValue":12.098645824714795,"checkoutReachRate":2.479093105370749,"cartRate":4.7872142724400675,"adEfficiency":95.02507579711897,"siteEfficiency":100.86690564754896,"checkoutCompletionRate":24.887556221889056,"sessionToOrderRate":1.0146812860063186,"aovGrossProfit35":30.83885,"cpaVsGrossProfitGap":5.10538846153846,"grossProfitCoverage":119.83949362548015,"businessEfficiency":97.36713224160455},{"month":"2025-03","year":"2025","monthNum":3,"orders":296,"grossSales":24876.58,"discounts":-1264.5,"returns":-1456.53,"netSales":22155.55,"shipping":767.51,"taxes":2833.65,"totalSales":25756.71,"sessions":30588,"cart":1406,"checkout":681,"completedCheckout":186,"conversionRate":0.6080816,"aov":79.446,"metaSpend":2808.96,"metaRoas":2.99,"metaPurchases":94,"cpm":5.59,"ctr":2.74,"clicks":13763,"impressions":502861,"metaCpa":29.88255319148936,"metaAttributedRevenue":8398.7904,"blendedRoas":9.169482655502392,"marketingShare":10.905740678836699,"discountRate":5.08309421954304,"returnRateValue":5.855025087853716,"checkoutReachRate":2.2263632797175363,"cartRate":4.596573819798614,"adEfficiency":83.09915609052261,"siteEfficiency":98.48699636860566,"checkoutCompletionRate":27.312775330396477,"sessionToOrderRate":0.9676997515365503,"aovGrossProfit35":33.76455,"cpaVsGrossProfitGap":3.881996808510639,"grossProfitCoverage":112.99084714627479,"businessEfficiency":102.77679762573642},{"month":"2025-04","year":"2025","monthNum":4,"orders":354,"grossSales":26539.96,"discounts":-1100.55,"returns":-1594.32,"netSales":23845.09,"shipping":1255.79,"taxes":3200.77,"totalSales":28301.65,"sessions":37527,"cart":1730,"checkout":919,"completedCheckout":200,"conversionRate":0.53294961,"aov":71.686,"metaSpend":3894.06,"metaRoas":3.59,"metaPurchases":182,"cpm":3.58,"ctr":2.74,"clicks":29715,"impressions":1086426,"metaCpa":21.395934065934064,"metaAttributedRevenue":13979.6754,"blendedRoas":7.267902908532483,"marketingShare":13.75912711803022,"discountRate":4.146765857974164,"returnRateValue":6.007243417096333,"checkoutReachRate":2.4489034561782184,"cartRate":4.610014123164655,"adEfficiency":105.27363476492499,"siteEfficiency":93.58488804664101,"checkoutCompletionRate":21.76278563656148,"sessionToOrderRate":0.9433208090175074,"aovGrossProfit35":30.46655,"cpaVsGrossProfitGap":9.070615934065938,"grossProfitCoverage":142.39411051704394,"businessEfficiency":100.69813053667893},{"month":"2025-05","year":"2025","monthNum":5,"orders":374,"grossSales":30257.84,"discounts":-2961.6,"returns":-1489.29,"netSales":25806.95,"shipping":1397.6,"taxes":3516.35,"totalSales":30720.9,"sessions":36049,"cart":1701,"checkout":940,"completedCheckout":221,"conversionRate":0.6130544499999999,"aov":72.744,"metaSpend":4119.81,"metaRoas":4.2,"metaPurchases":214,"cpm":3.94,"ctr":2.4,"clicks":25136,"impressions":1046495,"metaCpa":19.251448598130843,"metaAttributedRevenue":17303.202,"blendedRoas":7.456873011134008,"marketingShare":13.410446959561732,"discountRate":9.787876464413852,"returnRateValue":4.921997075799197,"checkoutReachRate":2.607561929595828,"cartRate":4.718577491747344,"adEfficiency":111.94532823626336,"siteEfficiency":101.67893404224657,"checkoutCompletionRate":23.51063829787234,"sessionToOrderRate":1.037476767732808,"aovGrossProfit35":30.9162,"cpaVsGrossProfitGap":11.664751401869157,"grossProfitCoverage":160.59155155213466,"businessEfficiency":107.71861006746782},{"month":"2025-06","year":"2025","monthNum":6,"orders":339,"grossSales":29683.67,"discounts":-4711.65,"returns":-1177.26,"netSales":23794.76,"shipping":1002.43,"taxes":3541.03,"totalSales":28338.22,"sessions":31427,"cart":1467,"checkout":841,"completedCheckout":200,"conversionRate":0.63639546,"aov":73.37,"metaSpend":3883.51,"metaRoas":4.83,"metaPurchases":227,"cpm":3.43,"ctr":2.34,"clicks":26468,"impressions":1133006,"metaCpa":17.10797356828194,"metaAttributedRevenue":18757.353300000002,"blendedRoas":7.297063738731199,"marketingShare":13.7041423208656,"discountRate":15.87286881979216,"returnRateValue":3.9660190266230555,"checkoutReachRate":2.6760428930537437,"cartRate":4.667960670760811,"adEfficiency":125.3836179472264,"siteEfficiency":104.06223972762278,"checkoutCompletionRate":23.781212841854934,"sessionToOrderRate":1.0786902981512712,"aovGrossProfit35":31.18225,"cpaVsGrossProfitGap":14.074276431718062,"grossProfitCoverage":182.2673496398876,"businessEfficiency":113.845121974082},{"month":"2025-07","year":"2025","monthNum":7,"orders":403,"grossSales":45472.5,"discounts":-17269.17,"returns":-1544.8,"netSales":26658.53,"shipping":1189.1,"taxes":3757.72,"totalSales":31605.35,"sessions":34262,"cart":1704,"checkout":1066,"completedCheckout":255,"conversionRate":0.7442647800000001,"aov":69.83,"metaSpend":4197.91,"metaRoas":4.59,"metaPurchases":229,"cpm":3.65,"ctr":2.51,"clicks":28857,"impressions":1151252,"metaCpa":18.331484716157206,"metaAttributedRevenue":19268.406899999998,"blendedRoas":7.528829822459271,"marketingShare":13.282276576592256,"discountRate":37.97717301665842,"returnRateValue":3.3972180988509537,"checkoutReachRate":3.1113186620746016,"cartRate":4.9734399626408266,"adEfficiency":119.91921430045895,"siteEfficiency":116.6656210490238,"checkoutCompletionRate":23.921200750469044,"sessionToOrderRate":1.1762302259062518,"aovGrossProfit35":29.67775,"cpaVsGrossProfitGap":11.346265283842794,"grossProfitCoverage":161.89496082574425,"businessEfficiency":111.12087293394106},{"month":"2025-08","year":"2025","monthNum":8,"orders":503,"grossSales":66100.91,"discounts":-27074.03,"returns":-1718.27,"netSales":37308.61,"shipping":1554.91,"taxes":5343.44,"totalSales":44206.96,"sessions":34190,"cart":2031,"checkout":1247,"completedCheckout":314,"conversionRate":0.9183971900000001,"aov":77.437,"metaSpend":4055.53,"metaRoas":6.21,"metaPurchases":261,"cpm":3.6,"ctr":2.58,"clicks":29110,"impressions":1127386,"metaCpa":15.538429118773948,"metaAttributedRevenue":25184.8413,"blendedRoas":10.900414988916367,"marketingShare":9.173962652034884,"discountRate":40.9586343062448,"returnRateValue":2.599464969544292,"checkoutReachRate":3.6472652822462712,"cartRate":5.940333430827727,"adEfficiency":145.00752912285148,"siteEfficiency":139.60835719351087,"checkoutCompletionRate":25.180433039294307,"sessionToOrderRate":1.4711904065516233,"aovGrossProfit35":32.910725,"cpaVsGrossProfitGap":17.37229588122605,"grossProfitCoverage":211.80213745182505,"businessEfficiency":148.6552425117157},{"month":"2025-09","year":"2025","monthNum":9,"orders":568,"grossSales":75651.89,"discounts":-31904.99,"returns":-2080.46,"netSales":41666.44,"shipping":1689.69,"taxes":6926.94,"totalSales":50283.07,"sessions":38748,"cart":2142,"checkout":1212,"completedCheckout":330,"conversionRate":0.85165686,"aov":76.898,"metaSpend":5129.51,"metaRoas":5.99,"metaPurchases":312,"cpm":3.52,"ctr":2.54,"clicks":36969,"impressions":1457892,"metaCpa":16.44073717948718,"metaAttributedRevenue":30725.764900000002,"blendedRoas":9.802704351877665,"marketingShare":10.201266549556342,"discountRate":42.17342091519459,"returnRateValue":2.7500436538994597,"checkoutReachRate":3.1279033756580983,"cartRate":5.528027253019511,"adEfficiency":140.31765446259533,"siteEfficiency":128.02956325248547,"checkoutCompletionRate":27.22772277227723,"sessionToOrderRate":1.4658821100443893,"aovGrossProfit35":32.68165,"cpaVsGrossProfitGap":16.24091282051282,"grossProfitCoverage":198.78457786416246,"businessEfficiency":137.26308354668234},{"month":"2025-10","year":"2025","monthNum":10,"orders":578,"grossSales":66841.47,"discounts":-25548.55,"returns":-3088.1,"netSales":38204.82,"shipping":1615.16,"taxes":6798.21,"totalSales":46618.19,"sessions":45686,"cart":2216,"checkout":1168,"completedCheckout":312,"conversionRate":0.68292256,"aov":71.173,"metaSpend":5855.35,"metaRoas":5.31,"metaPurchases":337,"cpm":3.23,"ctr":2.2,"clicks":39977,"impressions":1813732,"metaCpa":17.37492581602374,"metaAttributedRevenue":31091.9085,"blendedRoas":7.961640209381164,"marketingShare":12.560225954718534,"discountRate":38.222603422695514,"returnRateValue":4.6200360345156986,"checkoutReachRate":2.5565818850413695,"cartRate":4.8505012476469815,"adEfficiency":130.29865689846284,"siteEfficiency":106.44805480973025,"checkoutCompletionRate":26.71232876712329,"sessionToOrderRate":1.2651578163988968,"aovGrossProfit35":30.248525,"cpaVsGrossProfitGap":12.87359918397626,"grossProfitCoverage":174.09297351994329,"businessEfficiency":116.98027895995492},{"month":"2025-11","year":"2025","monthNum":11,"orders":962,"grossSales":141933.71,"discounts":-71271.03,"returns":-3157.44,"netSales":67505.24,"shipping":2157.26,"taxes":11047.77,"totalSales":80710.27,"sessions":54125,"cart":3316,"checkout":1832,"completedCheckout":542,"conversionRate":1.00138568,"aov":73.168,"metaSpend":6600.83,"metaRoas":7.26,"metaPurchases":491,"cpm":5.36,"ctr":3.11,"clicks":38295,"impressions":1232243,"metaCpa":13.443645621181263,"metaAttributedRevenue":47922.025799999996,"blendedRoas":12.227291113390287,"marketingShare":8.178426363832013,"discountRate":50.2143077919967,"returnRateValue":2.2245878022916474,"checkoutReachRate":3.3847575057736723,"cartRate":6.126558891454965,"adEfficiency":160.7004401036166,"siteEfficiency":142.85052748355858,"checkoutCompletionRate":29.58515283842795,"sessionToOrderRate":1.777367205542725,"aovGrossProfit35":31.0964,"cpaVsGrossProfitGap":17.652754378818734,"grossProfitCoverage":231.30928080256572,"businessEfficiency":163.67707099618866},{"month":"2025-12","year":"2025","monthNum":12,"orders":845,"grossSales":114111.34,"discounts":-54241.92,"returns":-4177.79,"netSales":55691.63,"shipping":2139.08,"taxes":9163.57,"totalSales":66994.28,"sessions":66580,"cart":3348,"checkout":1892,"completedCheckout":474,"conversionRate":0.7119255,"aov":70.561,"metaSpend":7882.66,"metaRoas":6.03,"metaPurchases":502,"cpm":4.36,"ctr":2.63,"clicks":47552,"impressions":1805937,"metaCpa":15.702509960159363,"metaAttributedRevenue":47532.4398,"blendedRoas":8.498943250121153,"marketingShare":11.766168693804904,"discountRate":47.53420650392853,"returnRateValue":3.6611523447187633,"checkoutReachRate":2.841694202463202,"cartRate":5.028537098227695,"adEfficiency":139.79975264216836,"siteEfficiency":111.89621446487087,"checkoutCompletionRate":25.052854122621564,"sessionToOrderRate":1.2691498948633222,"aovGrossProfit35":29.988425,"cpaVsGrossProfitGap":14.285915039840637,"grossProfitCoverage":190.9785446790804,"businessEfficiency":125.95939068933981},{"month":"2026-01","year":"2026","monthNum":1,"orders":446,"grossSales":54095.16,"discounts":-22731.11,"returns":-4040.02,"netSales":27324.03,"shipping":1233.08,"taxes":4740.06,"totalSales":33297.17,"sessions":38125,"cart":1980,"checkout":864,"completedCheckout":215,"conversionRate":0.56393443,"aov":69.975,"metaSpend":5202.09,"metaRoas":4.37,"metaPurchases":257,"cpm":3.67,"ctr":2.36,"clicks":33431,"impressions":1418796,"metaCpa":20.2415953307393,"metaAttributedRevenue":22733.1333,"blendedRoas":6.400729322253171,"marketingShare":15.62321963097765,"discountRate":42.020598515652786,"returnRateValue":7.468357612769792,"checkoutReachRate":2.266229508196721,"cartRate":5.19344262295082,"adEfficiency":112.96574558652975,"siteEfficiency":95.56958885887288,"checkoutCompletionRate":24.88425925925926,"sessionToOrderRate":1.1698360655737705,"aovGrossProfit35":29.739375,"cpaVsGrossProfitGap":9.497779669260698,"grossProfitCoverage":146.9220904482621,"businessEfficiency":97.82049592424273},{"month":"2026-02","year":"2026","monthNum":2,"orders":295,"grossSales":36725.69,"discounts":-14817.1,"returns":-2169.29,"netSales":19739.3,"shipping":820.64,"taxes":3429.43,"totalSales":23989.37,"sessions":24978,"cart":1463,"checkout":640,"completedCheckout":161,"conversionRate":0.64456722,"aov":73.998,"metaSpend":3198.58,"metaRoas":3.65,"metaPurchases":131,"cpm":3.73,"ctr":2.35,"clicks":20154,"impressions":858284,"metaCpa":24.416641221374046,"metaAttributedRevenue":11674.817,"blendedRoas":7.500006252774669,"marketingShare":13.333322217298745,"discountRate":40.34532775286183,"returnRateValue":5.906737218551918,"checkoutReachRate":2.5622547842101047,"cartRate":5.857154295780287,"adEfficiency":98.90543440215134,"siteEfficiency":107.46722791580694,"checkoutCompletionRate":25.156250000000004,"sessionToOrderRate":1.1810393145968452,"aovGrossProfit35":31.44915,"cpaVsGrossProfitGap":7.032508778625953,"grossProfitCoverage":128.80211375047676,"businessEfficiency":99.49319320262423},{"month":"2026-03","year":"2026","monthNum":3,"orders":285,"grossSales":38024.68,"discounts":-16667.95,"returns":-1917.01,"netSales":19439.72,"shipping":807.09,"taxes":3247.12,"totalSales":23493.93,"sessions":23637,"cart":1225,"checkout":477,"completedCheckout":141,"conversionRate":0.5965224,"aov":74.522,"metaSpend":3440.72,"metaRoas":1.87,"metaPurchases":90,"cpm":4.61,"ctr":2.25,"clicks":16817,"impressions":746568,"metaCpa":38.23022222222222,"metaAttributedRevenue":6434.1464,"blendedRoas":6.828201655467461,"marketingShare":14.645144511795175,"discountRate":43.83455692460792,"returnRateValue":5.041488843561603,"checkoutReachRate":2.018022591699454,"cartRate":5.182552777425223,"adEfficiency":65.4063575256667,"siteEfficiency":96.40521547282364,"checkoutCompletionRate":29.559748427672954,"sessionToOrderRate":1.20573676862546,"aovGrossProfit35":31.67185,"cpaVsGrossProfitGap":-6.558372222222218,"grossProfitCoverage":82.84505859238764,"businessEfficiency":79.0703442308409},{"month":"2026-04","year":"2026","monthNum":4,"orders":346,"grossSales":40678.8,"discounts":-15848.85,"returns":-2522.39,"netSales":22307.56,"shipping":968.42,"taxes":3526.65,"totalSales":26802.63,"sessions":18740,"cart":1166,"checkout":477,"completedCheckout":191,"conversionRate":1.01921025,"aov":71.323,"metaSpend":5175.54,"metaRoas":2.46,"metaPurchases":152,"cpm":5.61,"ctr":2.11,"clicks":19424,"impressions":922355,"metaCpa":34.04960526315789,"metaAttributedRevenue":12731.8284,"blendedRoas":5.178711786596182,"marketingShare":19.309821461550598,"discountRate":38.96095755037022,"returnRateValue":6.200748301326488,"checkoutReachRate":2.545357524012807,"cartRate":6.221985058697972,"adEfficiency":70.79013149458821,"siteEfficiency":135.69595499822313,"checkoutCompletionRate":40.041928721174,"sessionToOrderRate":1.8463180362860192,"aovGrossProfit35":30.312275,"cpaVsGrossProfitGap":-3.7373302631578937,"grossProfitCoverage":89.02386610865727,"businessEfficiency":75.23651380551048},{"month":"2026-05","year":"2026","monthNum":5,"orders":302,"grossSales":35037.54,"discounts":-13663.11,"returns":-1796.22,"netSales":19578.21,"shipping":743.38,"taxes":3494.78,"totalSales":23816.37,"sessions":19051,"cart":1142,"checkout":439,"completedCheckout":172,"conversionRate":0.90283975,"aov":70.381,"metaSpend":4650.02,"metaRoas":3.36,"metaPurchases":185,"cpm":4.28,"ctr":2.17,"clicks":23567,"impressions":1085359,"metaCpa":25.135243243243245,"metaAttributedRevenue":15624.067200000001,"blendedRoas":5.121777970847437,"marketingShare":19.524469933915203,"discountRate":38.995631542625425,"returnRateValue":5.126558542637412,"checkoutReachRate":2.304340979476143,"cartRate":5.994435987612199,"adEfficiency":91.70884314534922,"siteEfficiency":123.73124828309763,"checkoutCompletionRate":39.17995444191344,"sessionToOrderRate":1.5852186236942942,"aovGrossProfit35":29.911925,"cpaVsGrossProfitGap":4.776681756756755,"grossProfitCoverage":119.00392095087761,"businessEfficiency":83.51769919942649},{"month":"2026-06","year":"2026","monthNum":6,"orders":210,"grossSales":28522.48,"discounts":-11216.71,"returns":-635.35,"netSales":16670.42,"shipping":532.72,"taxes":3084.48,"totalSales":20287.62,"sessions":12064,"cart":736,"checkout":281,"completedCheckout":118,"conversionRate":0.97811671,"aov":81.665,"metaSpend":4312.22,"metaRoas":3.15,"metaPurchases":137,"cpm":4.35,"ctr":1.88,"clicks":18620,"impressions":990656,"metaCpa":31.476058394160585,"metaAttributedRevenue":13583.493,"blendedRoas":4.7046811155275,"marketingShare":21.255425722682112,"discountRate":39.32585806002844,"returnRateValue":2.2275412236243133,"checkoutReachRate":2.329244031830239,"cartRate":6.10079575596817,"adEfficiency":81.90261175806688,"siteEfficiency":132.23143272373252,"checkoutCompletionRate":41.99288256227758,"sessionToOrderRate":1.7407161803713527,"aovGrossProfit35":34.707625,"cpaVsGrossProfitGap":3.231566605839415,"grossProfitCoverage":110.26674485531814,"businessEfficiency":78.44316799309222}],"campaigns2025":[["ASC+ | EU",10014.25,7.29,792,3.21,2.56,79999],["ASC+ | AT, CZ, DE, ES, FR, GB, HU, IT, NL, PL, SK Campaign",8854.76,4.02,433,3.57,2.51,62129],["20/06/25 - ASC (Catalogue)",6330.77,4.85,361,4.58,2.81,38841],["26/06/25 - ASC (Trending now)",6260.77,4.87,313,3.54,2.07,36560],["23/06/25 - ADV+ (Trending now) banner",4157.57,5.22,227,5.53,2.88,21661],["15/08/25 - ASC (Back To School)",3136.46,5.55,182,2.58,2.39,29013],["10/11/25 - ASC (Black Friday Volume countries)",1435.47,10.99,158,4.43,3.12,10108],["Filip ADV+ April Campaign",1312.73,4.78,75,4.07,2.6,8369],["ASC+ | Best Creatives vs DPA | TOP 5 Countries | May 2025",1068.38,5.14,74,3.97,2.62,7049],["10/11/25 - ASC (Black Friday AOV countries)",1031.15,6.53,65,8.62,3.85,4611],["15/10/25 - ACS (Halloween)",970.89,4.79,44,4.1,2.26,5349],["M_USA_Sales_Normal",839.4,1.36,16,12.2,3.64,2503]],"campaigns2026":[["ASC+ | EU",7151.35,4.56,373,3.68,2.29,44475],["26/06/25 - ASC (Trending now)",3274.67,2.39,91,4.02,2.09,16996],["23/03/26 - ASC (MIX)",3227.69,1.56,73,7.12,2.13,9654],["20/06/25 - ASC (Catalogue)",2770.14,3.16,98,3.95,2.68,18813],["[DE] - DABA - A+",1575.87,3.92,54,7.05,1.99,4442],["[IT] - DABA - A+",1433.49,2.93,42,2.77,1.82,9405],["15/12/25 - ASC (Segment 1)",1217.88,4.48,63,2.94,1.78,7366],["15/12/25 - ASC (Segment 2)",805.47,4.11,36,4.71,2.59,4437],["1.5.2026 - Top Markets (ASC+)",731.02,3.95,36,5.13,2.38,3391],["[IT] - STATIC - A+",696.4,1.91,15,6.18,1.88,2121],["15/12/25 - ASC (USA)",647.48,1.66,14,14.98,4.52,1954],["24/04/26 - ASC (Collections)",605.67,1.2,14,6.76,1.91,1712]],"aggregates":{"janMay2025":{"totalSales":133713.26,"grossSales":132875.6,"orders":1696,"sessions":163189,"metaSpend":16287.560000000001,"metaPurchases":731,"metaRoas":3.721076385904334,"metaCpa":22.28120383036936,"ctr":2.553477572363772,"cpm":3.971725079361054,"conversionRate":1.0392857361709429,"aov":78.84036556603775,"blendedRoas":8.209532919602445,"marketingShare":12.180960960790276,"discountRate":7.343402400440713,"returnRateValue":7.791874505176271},"janMay2026":{"totalSales":131399.47,"grossSales":204561.87,"orders":1674,"sessions":124531,"metaSpend":21666.95,"metaPurchases":815,"metaRoas":3.1937117268466486,"metaCpa":26.58521472392638,"ctr":2.253723743193195,"cpm":4.30637867042761,"conversionRate":1.3442436019946842,"aov":78.49430704898447,"blendedRoas":6.064511617924996,"marketingShare":16.489373967794542,"discountRate":40.93046274948503,"returnRateValue":6.083699762815035},"full2025":{"totalSales":482469.6,"grossSales":672671.09,"orders":5894,"sessions":468207,"metaSpend":53892.86,"metaPurchases":3090,"metaRoas":5.2157186573509,"metaCpa":17.44105501618123,"ctr":2.546192297880979,"cpm":3.898971851770823,"conversionRate":1.258844912613438,"aov":81.8577536477774,"blendedRoas":8.952384416043238,"marketingShare":11.17020844422115,"discountRate":35.94311300044127,"returnRateValue":4.05809323543249},"ytd2026":{"totalSales":151687.09,"grossSales":233084.35,"orders":1884,"sessions":136595,"metaSpend":25979.170000000002,"metaPurchases":952,"metaRoas":3.1864561223472494,"metaCpa":27.289044117647062,"ctr":2.1921721256894284,"cpm":4.314030612329621,"conversionRate":1.37925985577803,"aov":80.51331740976646,"blendedRoas":5.838796620523288,"marketingShare":17.126816791066403,"discountRate":40.73410763099282,"returnRateValue":5.611822501167496}},"notes":{"primaryComparison":"Primary YoY comparison uses Jan-May 2025 vs Jan-May 2026 because those are complete matching months. June 2026 is partial and is shown separately as current-period signal.","metaShopify":"Meta attribution and Shopify revenue do not reconcile one-to-one. Use Meta metrics for media efficiency and Shopify metrics for store outcomes."},"shopifyCountries2025":[{"country":"USA","sessions":44546},{"country":"Poland","sessions":14913},{"country":"Italy","sessions":14056},{"country":"UK","sessions":13196},{"country":"Germany","sessions":12529},{"country":"Romania","sessions":9295},{"country":"Slovakia","sessions":6937},{"country":"Czechia","sessions":6907},{"country":"Spain","sessions":4492},{"country":"France","sessions":4070},{"country":"Netherlands","sessions":3960},{"country":"Austria","sessions":2490},{"country":"Switzerland","sessions":2326},{"country":"Hungary","sessions":2135},{"country":"India","sessions":2097}],"shopifyCountries2026":[{"country":"USA","sessions":17791},{"country":"Italy","sessions":16200},{"country":"Germany","sessions":13239},{"country":"Czechia","sessions":12559},{"country":"Poland","sessions":10496},{"country":"Slovakia","sessions":8185},{"country":"UK","sessions":7726},{"country":"Romania","sessions":7514},{"country":"Spain","sessions":5129},{"country":"France","sessions":3900},{"country":"Netherlands","sessions":3140},{"country":"Austria","sessions":2143},{"country":"India","sessions":2136},{"country":"Hungary","sessions":1732},{"country":"Switzerland","sessions":1478}],"metaCountries2025":[{"code":"US","country":"USA","spend":3078.05,"roas":2.3,"purchases":91,"cpm":10.96,"ctr":4.09,"clicks":11480,"impressions":280901,"cpa":33.824725274725274},{"code":"DE","country":"Germany","spend":2268.86,"roas":4.85,"purchases":116,"cpm":6.77,"ctr":2.88,"clicks":9644,"impressions":335333,"cpa":19.559137931034485},{"code":"IT","country":"Italy","spend":2207.26,"roas":4.15,"purchases":109,"cpm":2.75,"ctr":2.3,"clicks":18424,"impressions":802640,"cpa":20.250091743119267},{"code":"GB","country":"UK","spend":1969.21,"roas":3.02,"purchases":71,"cpm":6.87,"ctr":3.54,"clicks":10152,"impressions":286506,"cpa":27.735352112676058},{"code":"PL","country":"Poland","spend":1663.17,"roas":2.79,"purchases":73,"cpm":2.63,"ctr":2.31,"clicks":14590,"impressions":632646,"cpa":22.783150684931506},{"code":"RO","country":"Romania","spend":711.24,"roas":6.15,"purchases":48,"cpm":1.58,"ctr":2.09,"clicks":9374,"impressions":448982,"cpa":14.8175},{"code":"NL","country":"Netherlands","spend":698.04,"roas":2.47,"purchases":25,"cpm":6.06,"ctr":2.95,"clicks":3402,"impressions":115221,"cpa":27.921599999999998},{"code":"FR","country":"France","spend":619.15,"roas":3.37,"purchases":26,"cpm":3.95,"ctr":2.84,"clicks":4457,"impressions":156661,"cpa":23.81346153846154},{"code":"CZ","country":"Czechia","spend":615.6,"roas":5.4,"purchases":35,"cpm":2.37,"ctr":2.17,"clicks":5635,"impressions":259639,"cpa":17.58857142857143},{"code":"ES","country":"Spain","spend":562.49,"roas":3.36,"purchases":27,"cpm":2.18,"ctr":2.21,"clicks":5700,"impressions":257720,"cpa":20.832962962962963},{"code":"AT","country":"Austria","spend":490.58,"roas":4.68,"purchases":24,"cpm":5.76,"ctr":2.28,"clicks":1946,"impressions":85220,"cpa":20.440833333333334},{"code":"SK","country":"Slovakia","spend":483.01,"roas":5.46,"purchases":43,"cpm":2.18,"ctr":2.1,"clicks":4658,"impressions":221854,"cpa":11.23279069767442},{"code":"CH","country":"Switzerland","spend":406.25,"roas":3.63,"purchases":15,"cpm":8.32,"ctr":2.58,"clicks":1258,"impressions":48808,"cpa":27.083333333333332},{"code":"BE","country":"Belgium","spend":232.06,"roas":6.12,"purchases":15,"cpm":4.07,"ctr":2.37,"clicks":1353,"impressions":57022,"cpa":15.470666666666666},{"code":"IE","country":"Ireland","spend":152.91,"roas":4.02,"purchases":4,"cpm":3.97,"ctr":2.63,"clicks":1014,"impressions":38564,"cpa":38.2275},{"code":"HU","country":"Hungary","spend":100.64,"roas":8.14,"purchases":8,"cpm":1.48,"ctr":2.03,"clicks":1382,"impressions":68058,"cpa":12.58},{"code":"CA","country":"Canada","spend":6.8,"roas":14.53,"purchases":1,"cpm":4.47,"ctr":5.78,"clicks":88,"impressions":1523,"cpa":6.8}],"metaCountries2026":[{"code":"DE","country":"Germany","spend":4334.3,"roas":3.67,"purchases":171,"cpm":7.79,"ctr":2.47,"clicks":13745,"impressions":556186,"cpa":25.346783625730996},{"code":"IT","country":"Italy","spend":4289.86,"roas":2.62,"purchases":147,"cpm":3.77,"ctr":2.23,"clicks":25322,"impressions":1136610,"cpa":29.182721088435372},{"code":"GB","country":"UK","spend":2139.21,"roas":2.45,"purchases":63,"cpm":7.64,"ctr":2.75,"clicks":7706,"impressions":279871,"cpa":33.955714285714286},{"code":"CZ","country":"Czechia","spend":1769.01,"roas":5.56,"purchases":113,"cpm":2.84,"ctr":1.85,"clicks":11486,"impressions":622232,"cpa":15.65495575221239},{"code":"PL","country":"Poland","spend":1565.66,"roas":3.12,"purchases":58,"cpm":3.02,"ctr":2.28,"clicks":11785,"impressions":517712,"cpa":26.994137931034484},{"code":"US","country":"USA","spend":1429.32,"roas":1.88,"purchases":31,"cpm":16.66,"ctr":4.47,"clicks":3837,"impressions":85803,"cpa":46.10709677419354},{"code":"FR","country":"France","spend":1007.31,"roas":2.92,"purchases":34,"cpm":5.16,"ctr":2.57,"clicks":5006,"impressions":195032,"cpa":29.62676470588235},{"code":"ES","country":"Spain","spend":977.77,"roas":2.96,"purchases":42,"cpm":2.99,"ctr":2.35,"clicks":7694,"impressions":327459,"cpa":23.280238095238094},{"code":"SK","country":"Slovakia","spend":744.96,"roas":4.45,"purchases":42,"cpm":2.05,"ctr":1.8,"clicks":6540,"impressions":363347,"cpa":17.737142857142857},{"code":"NL","country":"Netherlands","spend":702.22,"roas":2.15,"purchases":19,"cpm":5.91,"ctr":2.68,"clicks":3183,"impressions":118842,"cpa":36.95894736842106},{"code":"RO","country":"Romania","spend":668.04,"roas":5.11,"purchases":38,"cpm":1.6,"ctr":2.05,"clicks":8588,"impressions":418227,"cpa":17.58},{"code":"AT","country":"Austria","spend":663.71,"roas":2.49,"purchases":21,"cpm":6.54,"ctr":1.95,"clicks":1975,"impressions":101517,"cpa":31.605238095238096},{"code":"CH","country":"Switzerland","spend":535.94,"roas":2.91,"purchases":12,"cpm":8.85,"ctr":2.37,"clicks":1433,"impressions":60541,"cpa":44.66166666666667},{"code":"BE","country":"Belgium","spend":370.56,"roas":1.67,"purchases":6,"cpm":4.43,"ctr":1.95,"clicks":1630,"impressions":83604,"cpa":61.76},{"code":"IE","country":"Ireland","spend":293.74,"roas":3.34,"purchases":12,"cpm":4.13,"ctr":2.05,"clicks":1454,"impressions":71070,"cpa":24.478333333333335},{"code":"HU","country":"Hungary","spend":175.37,"roas":3.02,"purchases":6,"cpm":1.88,"ctr":2.15,"clicks":2009,"impressions":93308,"cpa":29.228333333333335}]};
+const f={eur:v=>v==null?"n/a":"€"+Number(v).toLocaleString("en-US",{maximumFractionDigits:0}),eur2:v=>v==null?"n/a":"€"+Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),num:v=>v==null?"n/a":Number(v).toLocaleString("en-US",{maximumFractionDigits:0}),pct:(v,d=1)=>v==null?"n/a":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})+"%",roas:v=>v==null?"n/a":Number(v).toFixed(2)};
+
+const T={ink:"#0f1115",ink2:"#262b35",muted:"#6b7280",axis:"#8b9099",grid:"rgba(15,17,21,.06)",grid2:"rgba(15,17,21,.14)",point:"#ffffff",y25:"#2563eb",y26:"#0f1115",good:"#15803d",warn:"#b45309",bad:"#b91c1c",be:"#ea580c",mono:"ui-monospace, Menlo, Consolas, monospace"};
+const NS="http://www.w3.org/2000/svg";
+function mk(svg){return function add(t,a){let e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e}}
+function mktxt(add){return function txt(s,x,y,a){a=a||{};let e=add("text",{x:x,y:y,fill:a.fill||T.muted,"font-size":a.size||11,"text-anchor":a.anchor||"middle","font-weight":a.weight||600});if(a.family)e.setAttribute("font-family",a.family);if(a.halo){e.setAttribute("stroke","#ffffff");e.setAttribute("stroke-width",3.2);e.setAttribute("paint-order","stroke")}e.textContent=s;return e}}
+
+function delta(n,o,lower=false){if(o==null||o===0||n==null)return{txt:"n/a",cls:"neutral"};const d=(n-o)/o*100;const good=lower?d<0:d>0;return{txt:(d>0?"+":"")+d.toFixed(1)+"%",cls:good?"positive":"negative"}}
+function roasTag(v){if(v==null||isNaN(v))return `<span class="tag warn">n/a</span>`;let c=v>=4.5?"good":v>=3?"warn":"bad";return `<span class="tag ${c}">${Number(v).toFixed(2)}</span>`}
+function kpis(){const a=DATA.aggregates.janMay2025,b=DATA.aggregates.janMay2026;const q=s=>document.querySelector(s);if(!q("[data-kpi=sales]"))return;q("[data-kpi=sales]").textContent=f.eur(b.totalSales);let d=delta(b.totalSales,a.totalSales);q("[data-kpi=salesDelta]").innerHTML=`<span class="${d.cls}">${d.txt}</span> vs Jan-May 2025`;q("[data-kpi=roas]").textContent=f.roas(b.metaRoas);d=delta(b.metaRoas,a.metaRoas);q("[data-kpi=roasDelta]").innerHTML=`<span class="${d.cls}">${d.txt}</span> vs Jan-May 2025`;q("[data-kpi=cpa]").textContent=f.eur2(b.metaCpa);d=delta(b.metaCpa,a.metaCpa,true);q("[data-kpi=cpaDelta]").innerHTML=`<span class="${d.cls}">${d.txt}</span> vs Jan-May 2025`;q("[data-kpi=cr]").textContent=f.pct(b.conversionRate,2);d=delta(b.conversionRate,a.conversionRate);q("[data-kpi=crDelta]").innerHTML=`<span class="${d.cls}">${d.txt}</span> vs Jan-May 2025`}
+function compareTable(){const a=DATA.aggregates.janMay2025,b=DATA.aggregates.janMay2026;const rows=[["Shopify sales",f.eur(a.totalSales),f.eur(b.totalSales),delta(b.totalSales,a.totalSales),"Revenue is higher, but must be judged together with higher ad spend."],["Orders",f.num(a.orders),f.num(b.orders),delta(b.orders,a.orders),"Orders grew slightly."],["Sessions",f.num(a.sessions),f.num(b.sessions),delta(b.sessions,a.sessions),"Traffic is lower, so fewer people reach the site."],["Shopify CR",f.pct(a.conversionRate,2),f.pct(b.conversionRate,2),delta(b.conversionRate,a.conversionRate),"Site conversion is not the main problem."],["AOV",f.eur2(a.aov),f.eur2(b.aov),delta(b.aov,a.aov),"AOV is stable."],["Meta spend",f.eur(a.metaSpend),f.eur(b.metaSpend),delta(b.metaSpend,a.metaSpend),"Spend is higher."],["Meta ROAS",f.roas(a.metaRoas),f.roas(b.metaRoas),delta(b.metaRoas,a.metaRoas),"Ad efficiency declined."],["Meta CPA",f.eur2(a.metaCpa),f.eur2(b.metaCpa),delta(b.metaCpa,a.metaCpa,true),"Cost per purchase increased."],["Meta CTR",f.pct(a.ctr,2),f.pct(b.ctr,2),delta(b.ctr,a.ctr),"Ad engagement is weaker."],["Meta CPM",f.eur2(a.cpm),f.eur2(b.cpm),delta(b.cpm,a.cpm,true),"Traffic is more expensive."],["Blended ROAS",f.roas(a.blendedRoas),f.roas(b.blendedRoas),delta(b.blendedRoas,a.blendedRoas),"Overall revenue per ad euro is weaker."]];let tb=document.querySelector("#compareTable tbody");rows.forEach(r=>tb.innerHTML+=`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="${r[3].cls}">${r[3].txt}</span></td><td style="text-align:left;white-space:normal;min-width:280px;font-family:var(--sans);color:var(--ink2)">${r[4]}</td></tr>`)}
+function fillMonthly(){let tb=document.querySelector("#monthlyTable tbody");DATA.monthly.forEach(r=>tb.innerHTML+=`<tr><td>${r.month}${r.month==="2026-06"?' <span class="tag warn">partial</span>':""}</td><td>${f.eur(r.totalSales)}</td><td>${f.num(r.orders)}</td><td>${f.num(r.sessions)}</td><td>${f.pct(r.conversionRate,2)}</td><td>${f.eur2(r.aov)}</td><td>${f.eur(r.metaSpend)}</td><td>${roasTag(r.metaRoas)}</td><td>${f.num(r.metaPurchases)}</td><td>${f.eur2(r.metaCpa)}</td><td>${f.pct(r.ctr,2)}</td><td>${f.eur2(r.cpm)}</td><td>${f.roas(r.blendedRoas)}</td><td>${f.pct(r.marketingShare,1)}</td></tr>`)}
+function fillCampaigns(id,rows){let tb=document.querySelector(id+" tbody");rows.forEach(r=>{let cpa=r[3]?r[1]/r[3]:null;tb.innerHTML+=`<tr><td style="white-space:normal;min-width:310px;font-family:var(--sans)">${r[0]}</td><td>${f.eur(r[1])}</td><td>${roasTag(r[2])}</td><td>${f.num(r[3])}</td><td>${f.eur2(cpa)}</td><td>${f.pct(r[5],2)}</td><td>${f.eur2(r[4])}</td></tr>`})}
+function shopBars(rows){const el=document.querySelector("#shopCountryBars");el.innerHTML="";let max=Math.max(...rows.map(x=>x.sessions));rows.slice(0,12).forEach((r,i)=>el.innerHTML+=`<div class="baritem"><div>${r.country}</div><div class="track"><div class="${i<6?'fill':'fill2'}" style="width:${r.sessions/max*100}%"></div></div><div>${f.num(r.sessions)}</div></div>`)}
+function metaCountryTable(rows){let tb=document.querySelector("#metaCountryTable tbody");tb.innerHTML="";rows.slice(0,16).forEach(r=>tb.innerHTML+=`<tr><td>${r.country}</td><td>${f.eur(r.spend)}</td><td>${roasTag(r.roas)}</td><td>${f.num(r.purchases)}</td><td>${f.eur2(r.cpa)}</td><td>${f.pct(r.ctr,2)}</td><td>${f.eur2(r.cpm)}</td></tr>`)}
+function initCountries(){shopBars(DATA.shopifyCountries2025);metaCountryTable(DATA.metaCountries2025);document.querySelectorAll("[data-shop-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-shop-tab]").forEach(b=>b.classList.remove("active"));btn.classList.add("active");shopBars(btn.dataset.shopTab==="2025"?DATA.shopifyCountries2025:DATA.shopifyCountries2026)}));document.querySelectorAll("[data-meta-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-meta-tab]").forEach(b=>b.classList.remove("active"));btn.classList.add("active");metaCountryTable(btn.dataset.metaTab==="2025"?DATA.metaCountries2025:DATA.metaCountries2026)}))}
+
+const chartCfg={totalSales:["Shopify sales",v=>f.eur(v)],sessions:["Sessions",v=>f.num(v)],adEfficiency:["Ad efficiency",v=>f.num(v)+" index"],siteEfficiency:["Site efficiency",v=>f.num(v)+" index"],businessEfficiency:["Overall business efficiency",v=>f.num(v)+" index"],metaRoas:["Meta ROAS",v=>f.roas(v)],metaSpend:["Ad budget / Spend",v=>f.eur(v)],metaCpa:["Cost per purchase / CPA",v=>f.eur2(v)],blendedRoas:["Blended ROAS",v=>f.roas(v)],marketingShare:["Marketing % / PNO",v=>f.pct(v,1)],conversionRate:["Shopify CR",v=>f.pct(v,2)],ctr:["Meta CTR",v=>f.pct(v,2)],cpm:["Meta CPM",v=>f.eur2(v)]};
+function pointData(metric){return Array.from({length:12},(_,i)=>{let m=i+1;let r25=DATA.monthly.find(r=>r.year==="2025"&&r.monthNum===m);let r26=DATA.monthly.find(r=>r.year==="2026"&&r.monthNum===m);return{label:String(m).padStart(2,"0"),v25:r25?r25[metric]:null,v26:r26?r26[metric]:null}})}
+function draw(metric){
+  const svg=document.querySelector("#mainChart");if(!svg)return;svg.innerHTML="";
+  const rows=pointData(metric),W=svg.clientWidth||1000,H=svg.clientHeight||360,small=W<520;
+  const p={l:small?54:68,r:small?18:30,t:46,b:42},iw=W-p.l-p.r,ih=H-p.t-p.b;
+  const add=mk(svg),txt=mktxt(add);
+  const vals=rows.flatMap(d=>[d.v25,d.v26]).filter(v=>v!=null&&!isNaN(v));
+  const max=(vals.length?Math.max(...vals):1)*1.15||1;
+  const x=i=>p.l+iw/11*i, y=v=>p.t+ih-(v/max*ih);
+  txt(chartCfg[metric][0],p.l,24,{anchor:"start",fill:T.ink,size:small?13:16,weight:800});
+  for(let g=0;g<=4;g++){let val=max*g/4,yy=y(val);add("line",{x1:p.l,y1:yy,x2:W-p.r,y2:yy,stroke:g===0?T.grid2:T.grid,"stroke-width":1});txt(chartCfg[metric][1](val),p.l-10,yy+4,{anchor:"end",fill:T.axis,size:small?9:10,family:T.mono})}
+  rows.forEach((d,i)=>{if(small&&i%2===1)return;txt(d.label,x(i),H-15,{fill:T.axis,size:small?9:11,family:T.mono})});
+  const path=k=>{let d="";rows.forEach((dd,i)=>{let v=dd[k];if(v==null)return;d+=(d?" L ":"M ")+x(i)+" "+y(v)});return d};
+  add("path",{d:path("v25"),fill:"none",stroke:T.y25,"stroke-width":small?2.2:2.6,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.92});
+  add("path",{d:path("v26"),fill:"none",stroke:T.y26,"stroke-width":small?2.9:3.4,"stroke-linecap":"round","stroke-linejoin":"round"});
+  const tt=document.querySelector("#tooltip");
+  const pts=(k,color,yr)=>rows.forEach((d,i)=>{let v=d[k];if(v==null)return;let c=add("circle",{cx:x(i),cy:y(v),r:small?3:4,fill:T.point,stroke:color,"stroke-width":2});c.style.cursor="pointer";c.addEventListener("mousemove",e=>{tt.style.opacity=1;tt.style.left=e.clientX+"px";tt.style.top=e.clientY+"px";tt.innerHTML="<b>"+yr+"-"+d.label+"</b><br>"+chartCfg[metric][0]+": "+chartCfg[metric][1](v)});c.addEventListener("mouseleave",()=>tt.style.opacity=0)});
+  pts("v25",T.y25,"2025");pts("v26",T.y26,"2026");
+  const lastLabel=(k,color)=>{for(let i=rows.length-1;i>=0;i--){let v=rows[i][k];if(v!=null){let xx=x(i),yy=y(v);txt(chartCfg[metric][1](v),xx,yy-11,{anchor:xx>W-64?"end":"middle",fill:color,size:small?9:11,weight:800,halo:true,family:T.mono});break}}};
+  lastLabel("v25",T.y25);lastLabel("v26",T.y26);
+}
+function initCharts(){document.querySelectorAll("[data-chart]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-chart]").forEach(x=>x.classList.remove("active"));b.classList.add("active");draw(b.dataset.chart)}));window.addEventListener("resize",()=>draw(document.querySelector("[data-chart].active").dataset.chart));draw("totalSales")}
+
+const comboCfg={
+  totalSales:{label:"Shopify sales",format:v=>f.eur(v),color:"#2563eb"},
+  sessions:{label:"Sessions",format:v=>f.num(v),color:"#0891b2"},
+  metaSpend:{label:"Ad budget / Spend",format:v=>f.eur(v),color:"#b45309"},
+  adEfficiency:{label:"Ad efficiency",format:v=>f.num(v)+" index",color:"#b91c1c"},
+  siteEfficiency:{label:"Site efficiency",format:v=>f.num(v)+" index",color:"#15803d"},
+  businessEfficiency:{label:"Overall business efficiency",format:v=>f.num(v)+" index",color:"#ea580c"},
+  metaRoas:{label:"Meta ROAS",format:v=>f.roas(v),color:"#0f766e"},
+  blendedRoas:{label:"Blended ROAS",format:v=>f.roas(v),color:"#7c3aed"},
+  marketingShare:{label:"Marketing % / PNO",format:v=>f.pct(v,1),color:"#db2777"},
+  metaCpa:{label:"Cost per purchase / CPA",format:v=>f.eur2(v),color:"#be123c"},
+  conversionRate:{label:"Shopify CR",format:v=>f.pct(v,2),color:"#0284c7"},
+  orders:{label:"Orders",format:v=>f.num(v),color:"#9333ea"}
+};
+function comboRows(){return DATA.monthly.map(r=>({label:r.month.replace("20",""),raw:r}))}
+function selectedComboMetrics(){return Array.from(document.querySelectorAll("[data-combo-metric].active")).map(x=>x.dataset.comboMetric)}
+function normalizeSeries(rows,key){const first=rows.find(d=>d.raw[key]!=null&&!isNaN(d.raw[key])&&d.raw[key]!==0);const base=first?first.raw[key]:null;return rows.map(d=>{const v=d.raw[key];return {label:d.label,value:(base&&v!=null&&!isNaN(v))?v/base*100:null,raw:v}})}
+function drawComboChart(){
+  const svg=document.querySelector("#comboChart");if(!svg)return;svg.innerHTML="";
+  const metrics=selectedComboMetrics(),legend=document.querySelector("#comboLegend"),rows=comboRows();
+  legend.innerHTML=metrics.map(k=>'<span><i style="background:'+comboCfg[k].color+'"></i>'+comboCfg[k].label+'</span>').join("");
+  const W=svg.clientWidth||1000,H=svg.clientHeight||360,small=W<520;
+  const p={l:small?48:60,r:small?16:28,t:46,b:44},iw=W-p.l-p.r,ih=H-p.t-p.b;
+  const add=mk(svg),txt=mktxt(add),x=i=>p.l+(iw/(rows.length-1||1))*i;
+  const allVals=[],series={};
+  metrics.forEach(k=>{const s=normalizeSeries(rows,k);series[k]=s;s.forEach(pp=>{if(pp.value!=null&&!isNaN(pp.value))allVals.push(pp.value)})});
+  const max=Math.max(120,...allVals)*1.12,min=Math.min(0,...allVals),y=v=>p.t+ih-((v-min)/(max-min))*ih;
+  txt("Combined metric chart · index 100",p.l,24,{anchor:"start",fill:T.ink,size:small?12:16,weight:800});
+  for(let g=0;g<=4;g++){let val=min+(max-min)*g/4,yy=y(val);add("line",{x1:p.l,y1:yy,x2:W-p.r,y2:yy,stroke:T.grid,"stroke-width":1});txt(val.toFixed(0),p.l-8,yy+4,{anchor:"end",fill:T.axis,size:10,family:T.mono})}
+  if(100>=min&&100<=max){let yy=y(100);add("line",{x1:p.l,y1:yy,x2:W-p.r,y2:yy,stroke:T.grid2,"stroke-width":1.4,"stroke-dasharray":"5 5"});txt("100",W-p.r,yy-5,{anchor:"end",fill:T.muted,size:10,weight:700,family:T.mono})}
+  rows.forEach((d,i)=>{if(small&&i%2===1)return;txt(d.label,x(i),H-15,{fill:T.axis,size:small?9:10,family:T.mono})});
+  const tt=document.querySelector("#tooltip");
+  metrics.forEach(k=>{const s=series[k];let d="";s.forEach((pt,i)=>{if(pt.value==null)return;d+=(d?" L ":"M ")+x(i)+" "+y(pt.value)});add("path",{d:d,fill:"none",stroke:comboCfg[k].color,"stroke-width":2.4,"stroke-linecap":"round","stroke-linejoin":"round"});s.forEach((pt,i)=>{if(pt.value==null)return;let c=add("circle",{cx:x(i),cy:y(pt.value),r:small?2.6:3.4,fill:T.point,stroke:comboCfg[k].color,"stroke-width":1.8});c.addEventListener("mousemove",e=>{tt.style.opacity=1;tt.style.left=e.clientX+"px";tt.style.top=e.clientY+"px";tt.innerHTML="<b>"+comboCfg[k].label+"</b><br>"+rows[i].raw.month+"<br>Index: "+pt.value.toFixed(1)+"<br>Real value: "+comboCfg[k].format(pt.raw)});c.addEventListener("mouseleave",()=>tt.style.opacity=0)})});
+  if(metrics.length===0)txt("Select at least one metric",W/2,H/2,{fill:T.muted,size:14,weight:700});
+}
+function initComboChart(){document.querySelectorAll("[data-combo-metric]").forEach(btn=>{btn.addEventListener("click",()=>{btn.classList.toggle("active");drawComboChart()})});const all=document.querySelector("#selectAllMetrics"),clear=document.querySelector("#clearMetrics");if(all)all.addEventListener("click",()=>{document.querySelectorAll("[data-combo-metric]").forEach(b=>b.classList.add("active"));drawComboChart()});if(clear)clear.addEventListener("click",()=>{document.querySelectorAll("[data-combo-metric]").forEach(b=>b.classList.remove("active"));drawComboChart()});window.addEventListener("resize",drawComboChart);drawComboChart()}
+
+function aggPeriod(year){const rows=DATA.monthly.filter(r=>r.year===year&&r.monthNum<=5);const sum=k=>rows.reduce((a,r)=>a+(r[k]||0),0);const sessions=sum("sessions"),cart=sum("cart"),checkout=sum("checkout"),completed=sum("completedCheckout"),orders=sum("orders");return {sessions,cart,checkout,completed,orders,cartRate:sessions?cart/sessions*100:null,checkoutReachRate:sessions?checkout/sessions*100:null,checkoutCompletionRate:checkout?completed/checkout*100:null,conversionRate:sessions?orders/sessions*100:null}}
+function drawCpaAovChart(){
+  const svg=document.querySelector("#cpaAovChart");if(!svg)return;svg.innerHTML="";
+  const rows=DATA.monthly,W=svg.clientWidth||1000,H=svg.clientHeight||360,small=W<520;
+  const p={l:small?50:66,r:small?16:30,t:46,b:44},iw=W-p.l-p.r,ih=H-p.t-p.b;
+  const add=mk(svg),txt=mktxt(add);
+  const vals=rows.flatMap(r=>[r.aov,r.metaCpa,r.aovGrossProfit35]).filter(v=>v!=null&&!isNaN(v));
+  const max=(vals.length?Math.max(...vals):1)*1.18||1,x=i=>p.l+iw/(rows.length-1||1)*i,y=v=>p.t+ih-(v/max*ih);
+  txt("CPA vs AOV and gross profit at 42.5% margin",p.l,24,{anchor:"start",fill:T.ink,size:small?11.5:16,weight:800});
+  for(let g=0;g<=4;g++){let val=max*g/4,yy=y(val);add("line",{x1:p.l,y1:yy,x2:W-p.r,y2:yy,stroke:g===0?T.grid2:T.grid,"stroke-width":1});txt(f.eur(val),p.l-8,yy+4,{anchor:"end",fill:T.axis,size:10,family:T.mono})}
+  rows.forEach((r,i)=>{if(small&&i%2===1)return;txt(r.month.replace("20",""),x(i),H-15,{fill:T.axis,size:small?9:10,family:T.mono})});
+  const path=k=>{let d="";rows.forEach((r,i)=>{let v=r[k];if(v==null)return;d+=(d?" L ":"M ")+x(i)+" "+y(v)});return d};
+  const lines=[["aov",T.y25,"AOV",f.eur2],["metaCpa",T.bad,"Cost per purchase / CPA",f.eur2],["aovGrossProfit35",T.good,"Gross profit 42.5%",f.eur2]];
+  const tt=document.querySelector("#tooltip");
+  lines.forEach(([key,color,label,fmt])=>{add("path",{d:path(key),fill:"none",stroke:color,"stroke-width":2.7,"stroke-linecap":"round","stroke-linejoin":"round"});rows.forEach((r,i)=>{let v=r[key];if(v==null)return;let c=add("circle",{cx:x(i),cy:y(v),r:small?2.8:3.8,fill:T.point,stroke:color,"stroke-width":1.9});c.addEventListener("mousemove",e=>{tt.style.opacity=1;tt.style.left=e.clientX+"px";tt.style.top=e.clientY+"px";tt.innerHTML="<b>"+label+"</b><br>"+r.month+"<br>"+fmt(v)});c.addEventListener("mouseleave",()=>tt.style.opacity=0)})});
+}
+function renderFunnel(year){const box=document.querySelector("#trafficFunnel");if(!box)return;const a=aggPeriod(year);const rows=[{name:"Sessions",value:a.sessions,max:a.sessions,label:f.num(a.sessions),cls:""},{name:"Add to cart",value:a.cart,max:a.sessions,label:f.num(a.cart)+" / "+f.pct(a.cartRate,1),cls:""},{name:"Reached checkout",value:a.checkout,max:a.sessions,label:f.num(a.checkout)+" / "+f.pct(a.checkoutReachRate,1),cls:"warn"},{name:"Completed",value:a.completed,max:a.sessions,label:f.num(a.completed)+" / "+f.pct(a.conversionRate,2),cls:"warn"},{name:"Orders",value:a.orders,max:a.sessions,label:f.num(a.orders)+" / "+f.pct(a.conversionRate,2),cls:""}];box.innerHTML=rows.map(r=>`<div class="funnel-row"><div class="funnel-name">${r.name}</div><div class="funnel-track"><div class="funnel-fill ${r.cls}" style="width:${Math.max(2,(r.value/r.max*100))}%"></div></div><div class="funnel-value">${r.label}</div></div>`).join("")}
+function initCpaAndFunnel(){drawCpaAovChart();renderFunnel("2025");document.querySelectorAll("[data-funnel-year]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-funnel-year]").forEach(b=>b.classList.remove("active"));btn.classList.add("active");renderFunnel(btn.dataset.funnelYear)}));window.addEventListener("resize",drawCpaAovChart)}
+
+function businessStatusClass(v){if(v==null)return "warn";if(v>=100)return "good";if(v>=80)return "warn";return "bad"}
+function drawBusinessEfficiencyChart(){
+  const svg=document.querySelector("#businessEfficiencyChart");if(!svg)return;svg.innerHTML="";
+  const rows=DATA.monthly,W=svg.clientWidth||1000,H=svg.clientHeight||360,small=W<520;
+  const p={l:small?48:62,r:small?16:28,t:46,b:44},iw=W-p.l-p.r,ih=H-p.t-p.b;
+  const add=mk(svg),txt=mktxt(add);
+  const vals=rows.map(r=>r.businessEfficiency).filter(v=>v!=null&&!isNaN(v));
+  const max=Math.max(130,...vals)*1.08,min=Math.min(50,...vals)*0.95;
+  const x=i=>p.l+iw/(rows.length-1||1)*i,y=v=>p.t+ih-((v-min)/(max-min)*ih);
+  txt("Business Efficiency Index · base Jan–May 2025 = 100",p.l,24,{anchor:"start",fill:T.ink,size:small?11.5:15,weight:800});
+  for(let g=0;g<=4;g++){const val=min+(max-min)*g/4,yy=y(val);add("line",{x1:p.l,y1:yy,x2:W-p.r,y2:yy,stroke:T.grid,"stroke-width":1})}
+  [80,100,120].forEach(val=>{if(val<min||val>max)return;const yy=y(val);add("line",{x1:p.l,y1:yy,x2:W-p.r,y2:yy,stroke:val===100?"rgba(15,17,21,.34)":T.grid2,"stroke-width":val===100?1.6:1,"stroke-dasharray":val===100?"6 5":"0"});txt(String(val),p.l-8,yy+4,{anchor:"end",fill:val===100?T.ink:T.axis,size:10,weight:val===100?700:600,family:T.mono})});
+  rows.forEach((r,i)=>{if(small&&i%2===1)return;txt(r.month.replace("20",""),x(i),H-15,{fill:T.axis,size:small?9:10,family:T.mono})});
+  let line="",area="";rows.forEach((r,i)=>{let v=r.businessEfficiency;if(v==null)return;line+=(line?" L ":"M ")+x(i)+" "+y(v);area+=(area?" L ":"M ")+x(i)+" "+y(v)});
+  if(area){const last=rows.length-1;area+=" L "+x(last)+" "+(p.t+ih)+" L "+x(0)+" "+(p.t+ih)+" Z";add("path",{d:area,fill:"rgba(234,88,12,.08)",stroke:"none"})}
+  add("path",{d:line,fill:"none",stroke:T.be,"stroke-width":3,"stroke-linecap":"round","stroke-linejoin":"round"});
+  const tt=document.querySelector("#tooltip");
+  rows.forEach((r,i)=>{let v=r.businessEfficiency;if(v==null)return;const cls=businessStatusClass(v),color=cls==="good"?T.good:cls==="warn"?T.warn:T.bad;let c=add("circle",{cx:x(i),cy:y(v),r:small?3.2:4.4,fill:T.point,stroke:color,"stroke-width":2.2});c.addEventListener("mousemove",e=>{tt.style.opacity=1;tt.style.left=e.clientX+"px";tt.style.top=e.clientY+"px";tt.innerHTML="<b>Overall business efficiency</b><br>"+r.month+"<br>Index: "+v.toFixed(1)+"<br>Blended ROAS: "+f.roas(r.blendedRoas)+"<br>PNO: "+f.pct(r.marketingShare,1)+"<br>CPA: "+f.eur2(r.metaCpa)});c.addEventListener("mouseleave",()=>tt.style.opacity=0)});
+}
+function fillBusinessScoreCards(){const box=document.querySelector("#businessScoreCards");if(!box)return;const last=DATA.monthly[DATA.monthly.length-1];const janMay26=DATA.monthly.filter(r=>r.year==="2026"&&r.monthNum<=5);const avg26=janMay26.reduce((a,r)=>a+(r.businessEfficiency||0),0)/janMay26.length;const best=DATA.monthly.reduce((a,r)=>(r.businessEfficiency||0)>(a.businessEfficiency||0)?r:a,DATA.monthly[0]);const cards=[{title:"Latest month",value:last.businessEfficiency,label:last.month},{title:"Average Jan–May 2026",value:avg26,label:"comparable period"},{title:"Best month in the data",value:best.businessEfficiency,label:best.month}];box.innerHTML=cards.map(c=>`<div class="score-card ${businessStatusClass(c.value)}"><div class="score-title">${c.title}</div><div class="score-value">${c.value?c.value.toFixed(0):"n/a"} index</div><div class="small">${c.label}</div></div>`).join("")}
+function initBusinessEfficiency(){drawBusinessEfficiencyChart();fillBusinessScoreCards();window.addEventListener("resize",drawBusinessEfficiencyChart)}
+
+kpis();compareTable();fillMonthly();fillCampaigns("#campaigns2025",DATA.campaigns2025);fillCampaigns("#campaigns2026",DATA.campaigns2026);initCountries();initCharts();initComboChart();initCpaAndFunnel();initBusinessEfficiency();
+</script>
+</body>
+</html>
